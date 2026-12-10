@@ -8,7 +8,10 @@ from gi.repository import Gtk, Gio, Gdk
 
 class NeonPlayer(Gtk.Application):
     def __init__(self):
-        super().__init__(application_id="io.neonplayer.Ubuntu")
+        super().__init__(
+            application_id="io.neonplayer.Ubuntu",
+            flags=Gio.ApplicationFlags.HANDLES_OPEN,
+        )
         self.window = None
         self.video = None
 
@@ -37,9 +40,11 @@ class NeonPlayer(Gtk.Application):
             .hint { color: #818ba5; font-size: 11px; }
             video { background: #030409; }
         """)
-        Gtk.StyleContext.add_provider_for_display(
-            Gdk.Display.get_default(), css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
-        )
+        display = Gdk.Display.get_default()
+        if display:
+            Gtk.StyleContext.add_provider_for_display(
+                display, css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
+            )
 
         root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
         self.window.set_child(root)
@@ -51,6 +56,7 @@ class NeonPlayer(Gtk.Application):
         brand.add_css_class("brand")
         brand.set_xalign(0)
         topbar.append(brand)
+
         spacer = Gtk.Box()
         spacer.set_hexpand(True)
         topbar.append(spacer)
@@ -93,6 +99,14 @@ class NeonPlayer(Gtk.Application):
         root.append(footer)
 
         self.window.present()
+
+    def do_open(self, files, n_files, hint):
+        """Open files passed by the desktop environment through the MIME handler."""
+        self.activate()
+        if not self.video or not files:
+            return
+        self.video.set_file(files[0])
+        self.video.set_autoplay(True)
 
     def open_file(self, _button):
         chooser = Gtk.FileChooserNative.new(
