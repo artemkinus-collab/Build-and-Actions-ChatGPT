@@ -1,0 +1,71 @@
+name: Build NEON PLAYER Ubuntu
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - 'NEON-PLAYER-Ubuntu/**'
+      - '.github/workflows/build-ubuntu.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build NEON PLAYER for Ubuntu
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3 python3-gi gir1.2-gtk-4.0 \
+            gstreamer1.0-plugins-base gstreamer1.0-plugins-good \
+            gstreamer1.0-plugins-bad gstreamer1.0-plugins-ugly \
+            gstreamer1.0-libav dpkg-dev
+
+      - name: Check Python syntax
+        run: python3 -m py_compile NEON-PLAYER-Ubuntu/main.py
+
+      - name: Package Ubuntu application
+        shell: bash
+        run: |
+          set -euo pipefail
+          OUT="results/NEON-PLAYER-Ubuntu-amd64"
+          PKG="$OUT/package"
+          mkdir -p "$PKG/DEBIAN" "$PKG/opt/neon-player" \
+            "$PKG/usr/bin" "$PKG/usr/share/applications"
+
+          install -m 0644 NEON-PLAYER-Ubuntu/main.py "$PKG/opt/neon-player/main.py"
+          install -m 0755 NEON-PLAYER-Ubuntu/neon-player "$PKG/usr/bin/neon-player"
+          install -m 0644 NEON-PLAYER-Ubuntu/neon-player.desktop \
+            "$PKG/usr/share/applications/neon-player.desktop"
+
+          cat > "$PKG/DEBIAN/control" <<'EOF'
+          Package: neon-player
+          Version: 1.0.0
+          Section: video
+          Priority: optional
+          Architecture: amd64
+          Depends: python3, python3-gi, gir1.2-gtk-4.0, gstreamer1.0-plugins-base, gstreamer1.0-plugins-good, gstreamer1.0-plugins-bad, gstreamer1.0-plugins-ugly, gstreamer1.0-libav
+          Maintainer: NEON PLAYER Project
+          Description: NEON PLAYER video player for Ubuntu
+           A GTK 4 desktop video player using the GStreamer media backend.
+          EOF
+
+          dpkg-deb --build --root-owner-group "$PKG" "$OUT/neon-player_1.0.0_amd64.deb"
+          rm -rf "$PKG"
+
+          tar -czf "$OUT/NEON-PLAYER-Ubuntu-source.tar.gz" \
+            -C NEON-PLAYER-Ubuntu main.py neon-player neon-player.desktop README.md
+
+      - name: Upload Ubuntu build results
+        uses: actions/upload-artifact@v4
+        with:
+          name: NEON-PLAYER-Ubuntu-amd64
+          path: results/NEON-PLAYER-Ubuntu-amd64/
+          if-no-files-found: error
