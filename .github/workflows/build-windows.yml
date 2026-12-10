@@ -5,13 +5,14 @@ on:
   push:
     branches:
       - main
+      - feature/ubuntu-avalonia
 
 permissions:
   contents: read
 
 jobs:
   build:
-    name: Build NEON PLAYER
+    name: Build NEON PLAYER for Windows
     runs-on: windows-latest
     steps:
       - name: Checkout source
@@ -22,13 +23,10 @@ jobs:
         with:
           dotnet-version: 8.0.x
 
-      - name: Restore dependencies
-        run: dotnet restore NeonPlayer.csproj
-
       - name: Publish Windows x64
         run: dotnet publish NeonPlayer.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o results/NEON-PLAYER-Windows-x64
 
-      - name: Upload build artifact
+      - name: Upload Windows build
         uses: actions/upload-artifact@v4
         with:
           name: NEON-PLAYER-Windows-x64
