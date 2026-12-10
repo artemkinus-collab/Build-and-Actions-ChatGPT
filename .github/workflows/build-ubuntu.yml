@@ -20,16 +20,19 @@ jobs:
       - name: Checkout source
         uses: actions/checkout@v4
 
-      - name: Set up Python
+      - name: Install build and runtime dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y python3 python3-gi gir1.2-gtk-4.0 \
             gstreamer1.0-plugins-base gstreamer1.0-plugins-good \
             gstreamer1.0-plugins-bad gstreamer1.0-plugins-ugly \
-            gstreamer1.0-libav dpkg-dev
+            gstreamer1.0-libav dpkg-dev appstream
 
       - name: Check Python syntax
         run: python3 -m py_compile NEON-PLAYER-Ubuntu/main.py
+
+      - name: Validate AppStream metadata
+        run: appstreamcli validate --no-net NEON-PLAYER-Ubuntu/io.neonplayer.Ubuntu.metainfo.xml
 
       - name: Package Ubuntu application
         shell: bash
@@ -38,30 +41,41 @@ jobs:
           OUT="results/NEON-PLAYER-Ubuntu-amd64"
           PKG="$OUT/package"
           mkdir -p "$PKG/DEBIAN" "$PKG/opt/neon-player" \
-            "$PKG/usr/bin" "$PKG/usr/share/applications"
+            "$PKG/usr/bin" "$PKG/usr/share/applications" \
+            "$PKG/usr/share/icons/hicolor/scalable/apps" \
+            "$PKG/usr/share/metainfo"
 
           install -m 0644 NEON-PLAYER-Ubuntu/main.py "$PKG/opt/neon-player/main.py"
           install -m 0755 NEON-PLAYER-Ubuntu/neon-player "$PKG/usr/bin/neon-player"
           install -m 0644 NEON-PLAYER-Ubuntu/neon-player.desktop \
             "$PKG/usr/share/applications/neon-player.desktop"
+          install -m 0644 NEON-PLAYER-Ubuntu/io.neonplayer.Ubuntu.svg \
+            "$PKG/usr/share/icons/hicolor/scalable/apps/io.neonplayer.Ubuntu.svg"
+          install -m 0644 NEON-PLAYER-Ubuntu/io.neonplayer.Ubuntu.metainfo.xml \
+            "$PKG/usr/share/metainfo/io.neonplayer.Ubuntu.metainfo.xml"
 
-          cat > "$PKG/DEBIAN/control" <<'EOF'
+          INSTALLED_SIZE="$(du -sk "$PKG" | cut -f1)"
+          cat > "$PKG/DEBIAN/control" <<EOF
           Package: neon-player
-          Version: 1.0.0
+          Version: 1.0
           Section: video
           Priority: optional
           Architecture: amd64
+          Installed-Size: ${INSTALLED_SIZE}
           Depends: python3, python3-gi, gir1.2-gtk-4.0, gstreamer1.0-plugins-base, gstreamer1.0-plugins-good, gstreamer1.0-plugins-bad, gstreamer1.0-plugins-ugly, gstreamer1.0-libav
-          Maintainer: NEON PLAYER Project
+          Maintainer: ChatGPT
+          Homepage: https://github.com/artemkinus-collab/Build-and-Actions-ChatGPT
           Description: NEON PLAYER video player for Ubuntu
            A GTK 4 desktop video player using the GStreamer media backend.
           EOF
 
-          dpkg-deb --build --root-owner-group "$PKG" "$OUT/neon-player_1.0.0_amd64.deb"
+          dpkg-deb --build --root-owner-group "$PKG" "$OUT/neon-player_1.0_amd64.deb"
+          dpkg-deb --info "$OUT/neon-player_1.0_amd64.deb"
           rm -rf "$PKG"
 
           tar -czf "$OUT/NEON-PLAYER-Ubuntu-source.tar.gz" \
-            -C NEON-PLAYER-Ubuntu main.py neon-player neon-player.desktop README.md
+            -C NEON-PLAYER-Ubuntu main.py neon-player neon-player.desktop \
+            io.neonplayer.Ubuntu.svg io.neonplayer.Ubuntu.metainfo.xml README.md
 
       - name: Upload Ubuntu build results
         uses: actions/upload-artifact@v4
