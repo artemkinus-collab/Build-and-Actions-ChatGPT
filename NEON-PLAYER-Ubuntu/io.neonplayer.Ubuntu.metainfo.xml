@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.neonplayer.Ubuntu</id>
+  <name>NEON PLAYER</name>
+  <summary>Неоновый видеоплеер для Ubuntu</summary>
+  <developer_name>ChatGPT</developer_name>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>LicenseRef-GPT-Secure-2.0</project_license>
+  <description>
+    <p>NEON PLAYER — настольный видеоплеер для Ubuntu на базе GTK 4 и GStreamer.</p>
+    <p>Поддерживает открытие видео из приложения и передачу видеофайлов из файлового менеджера.</p>
+  </description>
+  <url type="homepage">https://github.com/artemkinus-collab/Build-and-Actions-ChatGPT</url>
+  <launchable type="desktop-id">neon-player.desktop</launchable>
+  <provides>
+    <mediatype>video/mp4</mediatype>
+    <mediatype>video/x-matroska</mediatype>
+    <mediatype>video/x-msvideo</mediatype>
+    <mediatype>video/quicktime</mediatype>
+    <mediatype>video/webm</mediatype>
+  </provides>
+  <icon type="stock">io.neonplayer.Ubuntu</icon>
+</component>
