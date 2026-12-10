@@ -1,0 +1,73 @@
+name: Build Ubuntu packages
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - feature/ubuntu-avalonia
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build NEON PLAYER for Ubuntu x64
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Publish Linux x64
+        run: dotnet publish NeonPlayer.csproj -c Release -r linux-x64 --self-contained true -p:PublishSingleFile=true -o results/NEON-PLAYER-Ubuntu-x64/app
+
+      - name: Package portable archive
+        run: |
+          cd results
+          tar -czf NEON-PLAYER-Ubuntu-x64.tar.gz NEON-PLAYER-Ubuntu-x64/app
+
+      - name: Build Debian package
+        run: |
+          PKG="results/NEON-PLAYER-Ubuntu-x64-deb"
+          mkdir -p "$PKG/DEBIAN" "$PKG/usr/lib/neon-player" "$PKG/usr/bin" "$PKG/usr/share/applications"
+          cp results/NEON-PLAYER-Ubuntu-x64/app/* "$PKG/usr/lib/neon-player/"
+          cat > "$PKG/DEBIAN/control" <<'EOF'
+          Package: neon-player
+          Version: 1.0.0
+          Section: video
+          Priority: optional
+          Architecture: amd64
+          Depends: libvlc5, vlc-plugin-base, vlc-plugin-video-output
+          Maintainer: NEON PLAYER
+          Description: NEON PLAYER desktop video player
+           A neon-themed desktop video player powered by Avalonia and LibVLC.
+          EOF
+          cat > "$PKG/usr/bin/neon-player" <<'EOF'
+          #!/bin/sh
+          exec /usr/lib/neon-player/NeonPlayer "$@"
+          EOF
+          chmod 755 "$PKG/usr/bin/neon-player"
+          cat > "$PKG/usr/share/applications/neon-player.desktop" <<'EOF'
+          [Desktop Entry]
+          Type=Application
+          Name=NEON PLAYER
+          Comment=Локальный видеоплеер
+          Exec=neon-player
+          Terminal=false
+          Categories=AudioVideo;Player;
+          EOF
+          dpkg-deb --build "$PKG" results/NEON-PLAYER-Ubuntu-x64.deb
+
+      - name: Upload Ubuntu packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: NEON-PLAYER-Ubuntu-x64
+          path: |
+            results/NEON-PLAYER-Ubuntu-x64.tar.gz
+            results/NEON-PLAYER-Ubuntu-x64.deb
+          if-no-files-found: error
