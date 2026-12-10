@@ -1,10 +1,10 @@
 [Desktop Entry]
 Name=NEON PLAYER
 Comment=Neon-themed video player for Ubuntu
-Exec=neon-player
-Icon=multimedia-video-player
+Exec=neon-player %U
+Icon=io.neonplayer.Ubuntu
 Terminal=false
 Type=Application
 Categories=AudioVideo;Player;Video;
-MimeType=video/mp4;video/x-matroska;video/x-msvideo;video/quicktime;video/webm;
+MimeType=video/mp4;video/x-matroska;video/x-msvideo;video/quicktime;video/webm;video/mpeg;video/x-m4v;
 StartupNotify=true
